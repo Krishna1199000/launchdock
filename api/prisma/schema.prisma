@@ -1,0 +1,57 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id String @id @default(uuid())
+  name String
+  gitUrl String @map("git_url")
+  subDomain String @map("sub_domain")
+  deployUrl String? @map("deploy_url")
+  Deployment Deployment[]
+  EnvVar EnvVar[]
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+}
+
+enum DeploymentStatus {
+  QUEUED
+  IN_PROGRESS
+  READY
+  FAIL
+}
+
+model Deployment {
+  id String @id @default(uuid())
+  project Project @relation(fields: [projectId], references: [id])
+  projectId String @map("project_id")
+  status DeploymentStatus @default(QUEUED)
+  deployUrl String? @map("deploy_url")
+  buildLogs String? @map("build_logs")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+}
+
+model EnvVar {
+  id String @id @default(uuid())
+  project Project @relation(fields: [projectId], references: [id])
+  projectId String @map("project_id")
+  key String
+  value String
+  isSecret Boolean @default(false) @map("is_secret")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  
+  @@unique([projectId, key])
+}
